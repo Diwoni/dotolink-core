@@ -1,0 +1,413 @@
+{
+  "description": "Measurement matrix. Change one variable at a time. 'before' conditions run the preserved pre-change image (Relay + RabbitMQ); 'after' conditions run the current code (PostgreSQL work queue).",
+  "defaults": {
+    "reps": 3,
+    "owners": 40,
+    "jobTimeoutSeconds": 920,
+    "pollSeconds": 0.5,
+    "statsIntervalSeconds": 2,
+    "fakeConfig": "perf/fake-provider/config.json",
+    "resources": {
+      "PERF_API_CPUS": "1.0",
+      "PERF_API_MEM": "768m",
+      "PERF_WORKER_CPUS": "0.5",
+      "PERF_WORKER_MEM": "512m",
+      "PERF_POSTGRES_CPUS": "2.0",
+      "PERF_POSTGRES_MEM": "1g",
+      "PERF_RABBITMQ_CPUS": "1.0",
+      "PERF_RABBITMQ_MEM": "512m",
+      "PERF_FAKE_CPUS": "1.0",
+      "PERF_FAKE_MEM": "256m"
+    },
+    "inputs": {
+      "seed": 20261130,
+      "placesMin": 1,
+      "placesMax": 3,
+      "_note": "same n URLs, order, places-per-post and fallback posts (round(n*fallbackRatio)) in every run"
+    }
+  },
+  "workloads": {
+    "trial10": {
+      "mode": "burst",
+      "n": 10,
+      "note": "smoke: 10 jobs at once"
+    },
+    "burst50": {
+      "mode": "burst",
+      "n": 50,
+      "note": "50 jobs at once (earlier scale)"
+    },
+    "burst100": {
+      "mode": "burst",
+      "n": 100,
+      "note": "100 jobs submitted at once"
+    },
+    "rate40": {
+      "mode": "rate",
+      "n": 100,
+      "perMinute": 40,
+      "note": "fixed arrival 40 jobs/min (~2.5 min of submissions)"
+    },
+    "slots4": {
+      "mode": "slots",
+      "n": 100,
+      "slots": 4,
+      "note": "closed loop, 4 jobs in flight (link to the earlier 50-job 4-client run)"
+    },
+    "real1": {
+      "mode": "burst",
+      "n": 1,
+      "inputs": "perf/real-inputs-100.json",
+      "note": "REAL providers: the first real link only (credential/build check)"
+    },
+    "real100": {
+      "mode": "burst",
+      "n": 100,
+      "inputs": "perf/real-inputs-100.json",
+      "note": "REAL providers: 100 real Instagram links at once"
+    }
+  },
+  "conditions": {
+    "before-c1-g2": {
+      "phase": "before",
+      "label": "C1G2",
+      "consumers": 1,
+      "geminiPermits": 2,
+      "note": "vs C4G2: consumers 4 -> 1 (runs the preserved pre-change image; git tag before-measured)",
+      "image": "dotolink-perf-backend:before-measured",
+      "dispatch": "broker"
+    },
+    "before-c4-g2": {
+      "phase": "before",
+      "label": "C4G2",
+      "consumers": 4,
+      "geminiPermits": 2,
+      "note": "baseline (runs the preserved pre-change image; git tag before-measured)",
+      "image": "dotolink-perf-backend:before-measured",
+      "dispatch": "broker"
+    },
+    "before-c4-g4": {
+      "phase": "before",
+      "label": "C4G4",
+      "consumers": 4,
+      "geminiPermits": 4,
+      "note": "vs C4G2: Gemini permits 2 -> 4 (runs the preserved pre-change image; git tag before-measured)",
+      "image": "dotolink-perf-backend:before-measured",
+      "dispatch": "broker"
+    },
+    "before-c1-g4": {
+      "phase": "before",
+      "label": "C1G4",
+      "consumers": 1,
+      "geminiPermits": 4,
+      "note": "vs C4G4: consumers 4 -> 1 (runs the preserved pre-change image; git tag before-measured)",
+      "image": "dotolink-perf-backend:before-measured",
+      "dispatch": "broker"
+    },
+    "after-s4-g4": {
+      "phase": "after",
+      "label": "S4G4",
+      "dispatch": "postgres-queue",
+      "slots": 4,
+      "geminiPermits": 4,
+      "note": "vs before C4G4: same 4 concurrent jobs, queue instead of Relay+MQ"
+    },
+    "after-s8-g4": {
+      "phase": "after",
+      "label": "S8G4",
+      "dispatch": "postgres-queue",
+      "slots": 8,
+      "geminiPermits": 4,
+      "note": "vs S4G4: slots 4 -> 8"
+    },
+    "after-s16-g4": {
+      "phase": "after",
+      "label": "S16G4",
+      "dispatch": "postgres-queue",
+      "slots": 16,
+      "geminiPermits": 4,
+      "note": "vs S8G4: slots 8 -> 16"
+    },
+    "after-s16-g8": {
+      "phase": "after",
+      "label": "S16G8",
+      "dispatch": "postgres-queue",
+      "slots": 16,
+      "geminiPermits": 8,
+      "note": "vs S16G4: Gemini permits 4 -> 8"
+    },
+    "after-s4-g2": {
+      "phase": "after",
+      "label": "S4G2",
+      "dispatch": "postgres-queue",
+      "slots": 4,
+      "geminiPermits": 2,
+      "note": "vs S4G4: Gemini permits 4 -> 2"
+    },
+    "after-s16-g8-a16": {
+      "phase": "after",
+      "label": "S16G8A16",
+      "dispatch": "postgres-queue",
+      "slots": 16,
+      "geminiPermits": 8,
+      "admissionCapacity": 16,
+      "note": "vs S16G8: coordinator admission 8 -> 16"
+    },
+    "after-s16-g4-a16": {
+      "phase": "after",
+      "label": "S16G4A16",
+      "dispatch": "postgres-queue",
+      "slots": 16,
+      "geminiPermits": 4,
+      "admissionCapacity": 16,
+      "note": "vs S16G8A16: Gemini permits 8 -> 4"
+    },
+    "real-before-c4-g4": {
+      "phase": "before",
+      "label": "REAL C4G4",
+      "providers": "real",
+      "image": "dotolink-perf-backend:before-measured",
+      "dispatch": "broker",
+      "consumers": 4,
+      "geminiPermits": 4,
+      "note": "REAL providers, preserved pre-change image (Relay + RabbitMQ)"
+    },
+    "real-after-s4-g4": {
+      "phase": "after",
+      "label": "REAL S4G4",
+      "providers": "real",
+      "dispatch": "postgres-queue",
+      "slots": 4,
+      "geminiPermits": 4,
+      "note": "REAL providers, current code, same 4 concurrent jobs as real-before-c4-g4"
+    },
+    "real-after-s8-g4": {
+      "phase": "after",
+      "label": "REAL S8G4",
+      "providers": "real",
+      "dispatch": "postgres-queue",
+      "slots": 8,
+      "geminiPermits": 4,
+      "note": "REAL providers, current code, 8 slots (optional)"
+    },
+    "real-apify-check": {
+      "phase": "after",
+      "label": "REAL Apify check",
+      "providers": "real",
+      "dispatch": "postgres-queue",
+      "slots": 1,
+      "geminiPermits": 4,
+      "directAcquisition": false,
+      "note": "REAL providers, direct Instagram fetch off so the job must go through Apify: verifies the pinned Apify build end to end"
+    }
+  },
+  "geminiPermitProfiles": {
+    "2": "standard",
+    "4": "balanced",
+    "8": "dev-balanced",
+    "_note": "PINPOP_ENRICHMENT_WORKER_CAPACITY_PROFILE; it also sets the unused Naver-direct permit (2/4/8) and place-enrichment deliveries, both disabled in this pipeline."
+  },
+  "campaigns": {
+    "before100": {
+      "description": "Pre-change measurement, 100 jobs. 3 configs x (burst100, rate40) x 3 reps + C4G2 x slots4 x 3 = 21 runs.",
+      "reps": 3,
+      "warmup": 5,
+      "rotation": [
+        "before-c4-g2",
+        "before-c1-g2",
+        "before-c4-g4"
+      ],
+      "workloads": [
+        "burst100",
+        "rate40"
+      ],
+      "extra": [
+        [
+          "before-c4-g2",
+          "slots4"
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    },
+    "smoke": {
+      "description": "Runner self-check only (not a measurement): 10 jobs, 2 configs, 1 rep.",
+      "reps": 1,
+      "warmup": 2,
+      "rotation": [
+        "before-c4-g2",
+        "before-c1-g2"
+      ],
+      "workloads": [
+        "trial10"
+      ],
+      "extra": []
+    },
+    "before-min": {
+      "description": "Reduced pre-change baseline (user choice): C4G4 burst100 x3 + C1G4 burst100 x1 (Gemini permit 4 for both), C1G4 placed between baseline reps.",
+      "reps": 3,
+      "warmup": 5,
+      "runs": [
+        [
+          "before-c4-g4",
+          "burst100",
+          1
+        ],
+        [
+          "before-c1-g4",
+          "burst100",
+          1
+        ],
+        [
+          "before-c4-g4",
+          "burst100",
+          2
+        ],
+        [
+          "before-c4-g4",
+          "burst100",
+          3
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    },
+    "after-smoke": {
+      "description": "Improved code self-check: 10 jobs, slots 4.",
+      "reps": 1,
+      "warmup": 2,
+      "runs": [
+        [
+          "after-s4-g4",
+          "trial10",
+          1
+        ]
+      ]
+    },
+    "after-min": {
+      "description": "Post-change counterpart of before-min: S4G4 burst100 x3, then S8G4, S16G4, S16G8 x1 each.",
+      "reps": 3,
+      "warmup": 5,
+      "runs": [
+        [
+          "after-s4-g4",
+          "burst100",
+          1
+        ],
+        [
+          "after-s8-g4",
+          "burst100",
+          1
+        ],
+        [
+          "after-s4-g4",
+          "burst100",
+          2
+        ],
+        [
+          "after-s16-g4",
+          "burst100",
+          1
+        ],
+        [
+          "after-s4-g4",
+          "burst100",
+          3
+        ],
+        [
+          "after-s16-g8",
+          "burst100",
+          1
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    },
+    "after-admission": {
+      "description": "Slots 16 with coordinator admission raised to 16.",
+      "reps": 1,
+      "warmup": 5,
+      "runs": [
+        [
+          "after-s16-g8-a16",
+          "burst100",
+          1
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    },
+    "after-removal-check": {
+      "description": "After removing the Relay/RabbitMQ path: preserved pre-change image still runs (10 jobs), current code matches earlier numbers (100 jobs).",
+      "reps": 1,
+      "warmup": 5,
+      "runs": [
+        [
+          "before-c4-g4",
+          "trial10",
+          1
+        ],
+        [
+          "after-s4-g4",
+          "burst100",
+          1
+        ],
+        [
+          "after-s16-g8-a16",
+          "burst100",
+          1
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    },
+    "real-check1": {
+      "description": "REAL providers, 1 link on the current code with direct fetch off: the job goes Apify -> Gemini -> Naver, so it checks the Apify token, the pinned build and the other credentials end to end. Needs --confirm-real-providers.",
+      "reps": 1,
+      "warmup": 0,
+      "runs": [
+        [
+          "real-apify-check",
+          "real1",
+          1
+        ]
+      ]
+    },
+    "real-compare": {
+      "description": "REAL providers, final confirmation: the same 100 real links once on the pre-change image and once on the current code, back to back. Needs --confirm-real-providers.",
+      "reps": 1,
+      "warmup": 0,
+      "runs": [
+        [
+          "real-before-c4-g4",
+          "real100",
+          1
+        ],
+        [
+          "real-after-s4-g4",
+          "real100",
+          1
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR or UNFINISHED job, or a runner error (FAILED jobs are recorded, not fatal)"
+    },
+    "after-s16-repeat": {
+      "description": "Slots 16, Gemini 8, admission 16: three repetitions so the headline number has a median and range.",
+      "reps": 3,
+      "warmup": 5,
+      "runs": [
+        [
+          "after-s16-g8-a16",
+          "burst100",
+          1
+        ],
+        [
+          "after-s16-g8-a16",
+          "burst100",
+          2
+        ],
+        [
+          "after-s16-g8-a16",
+          "burst100",
+          3
+        ]
+      ],
+      "stopOn": "any REJECTED, TRANSPORT_ERROR, FAILED or UNFINISHED job, or a runner error"
+    }
+  }
+}

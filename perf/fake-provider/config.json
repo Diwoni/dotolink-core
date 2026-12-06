@@ -1,0 +1,23 @@
+{
+  "placesPerPost": 2,
+  "instagram": {
+    "directSeconds": 0.5,
+    "fallbackRatio": 0.1,
+    "failSeconds": 0.5,
+    "fallbackHttpStatus": 503
+  },
+  "apify": {
+    "runSeconds": 12.0,
+    "httpSeconds": 0.1,
+    "buildNumber": "0.0.798"
+  },
+  "gemini": {
+    "seconds": 4.0,
+    "modelVersion": "gemini-3.5-flash-lite"
+  },
+  "naver": {
+    "localSeconds": 0.3,
+    "geocodeSeconds": 0.3,
+    "tavilySeconds": 0.3
+  }
+}
