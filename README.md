@@ -12,6 +12,11 @@ SNS에 모아 둔 장소를 공유 한 번으로 지도에 저장해 주는 앱 
 | 지표 | 가입자 450명+ · 링크 추출 요청 2,100건 |
 | 스택 | Java 21 · Spring Boot · PostgreSQL · React Native |
 
+**이어서 볼 문서**
+
+- [파이프라인 고도화](pipeline/HARDENING.md) — Worker 확장 전 동시 호출 한도, 접수 과부하, 종료 처리와 장애 수정 코드
+- [실제 spec 읽는 법](harness/examples/INDEX.md) — 승인된 spec·work item·review 예시 5건
+
 ## 0. 서비스 아키텍처
 
 <img width="2600" height="1830" alt="pinpop-unified-architecture" src="https://github.com/user-attachments/assets/fbde55d8-27bc-464f-b1f2-4a1be7bc131e" />
