@@ -1,3 +1,4 @@
+
 # 도토링크 — 핵심 코드 발췌
 
 SNS에 모아 둔 장소를 공유 한 번으로 지도에 저장해 주는 앱 **도토링크**의 서버 코드 중, 제가 직접 설계·구현한 부분만 골라 둔 저장소입니다.
@@ -10,6 +11,11 @@ SNS에 모아 둔 장소를 공유 한 번으로 지도에 저장해 주는 앱 
 | 맡은 부분 | 백엔드·앱 — 장소 추출 비동기 파이프라인, 핵심 MVP(보관함·장소 상세·마이룸), AI 개발 하네스 |
 | 지표 | 가입자 450명+ · 링크 추출 요청 2,100건 |
 | 스택 | Java 21 · Spring Boot · PostgreSQL · React Native |
+
+## 0. 서비스 아키텍처
+
+<img width="2600" height="1830" alt="pinpop-unified-architecture" src="https://github.com/user-attachments/assets/fbde55d8-27bc-464f-b1f2-4a1be7bc131e" />
+
 
 ## 1. 100건 처리 시간 504초 → 124초: 메시지 브로커를 걷어내고 DB 작업 큐로
 
